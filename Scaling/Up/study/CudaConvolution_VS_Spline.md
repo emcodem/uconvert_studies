@@ -46,8 +46,8 @@ All renders: AviSynth+, CPU, 16 bit.
 |---|---|---|---|---|
 | balanced, centre grid | 1.00 / 0.87 | 0.001 / 0.08 | 13.5 % | 6.9 / 3.9 % |
 | LanczosResize taps=64 | 1.00 / 1.00 | 0.000 / 0.001 | 14.1 % | 7.6 / 5.0 % |
-| Spline36Resize | 0.90 / 0.65 | 0.10 / 0.33 | 10.4 % | 2.1 / 0 % |
-| **Spline64Resize** | 0.92 / 0.67 | 0.08 / 0.31 | 10.6 % | 2.8 / 0.5 % |
+| **Spline36Resize** | 0.90 / 0.65 | 0.10 / 0.33 | 10.4 % | 2.1 / 0 % |
+| Spline64Resize | 0.92 / 0.67 | 0.08 / 0.31 | 10.6 % | 2.8 / 0.5 % |
 | BicubicResize b=0 c=0.5 | 0.81 / 0.61 | 0.19 / 0.38 | 7.4 % | 0 / 0 % |
 
 - The long sinc filters (balanced, Lanczos 20 / 64) keep all detail and leave no pixel-grid traces, but ring far:
@@ -59,5 +59,6 @@ All renders: AviSynth+, CPU, 16 bit.
 
 ## Decision (2026-12-17)
 
-UConvert upscales with **Spline64Resize** in all directions: less and much shorter ringing than the long sinc filters,
-and its downsides are not visible on real material.
+UConvert keeps **Spline36Resize** for upscaling in all directions: less and much shorter ringing than the long sinc
+filters, and its downsides are not visible on real material. Spline64Resize measures practically the same (a little
+more detail, a hair more ringing); Spline36 stays because it is already the setting.
