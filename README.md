@@ -11,6 +11,7 @@ directly in the browser through GitHub Pages, or offline from a clone.
 | study | page | about | decision |
 |---|---|---|---|
 | Scaling / Up | [CudaConvolution_VS_Spline.html](https://emcodem.github.io/uconvert_studies/Scaling/Up/study/CudaConvolution_VS_Spline.html) ([md](Scaling/Up/study/CudaConvolution_VS_Spline.md)) | upscaling 576p / 720p -> 1080p and 1080p -> 2160p: CudaConvolution `balanced` vs Spline36 / Spline64, Lanczos, Bicubic | UConvert upscales with Spline64Resize (2026-12-17) |
+| Scaling / Down | [CudaConvolution_VS_Spline.html](https://emcodem.github.io/uconvert_studies/Scaling/Down/study/CudaConvolution_VS_Spline.html) ([md](Scaling/Down/study/CudaConvolution_VS_Spline.md)) | downscaling UHD -> 1080p and UHD 50p -> 1080i25: CudaConvolution `balanced` vs Spline36, Lanczos (3 / taps=20), UserDefined2, SinPower, interlace recipes | open |
 
 ## Layout
 
