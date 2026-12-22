@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test chart explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--soft:light-dark(#4a5866,#a9b4bf);--line:light-dark(#dfe3e7,#2a323a);--panel:light-dark(#f4f6f8,#171d23);--y:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;margin:0 0 14px}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 16px}
+h3{font-size:19px;line-height:1.25;margin:0}
+p{margin:0 0 10px;max-width:70ch}
+.lead{font-size:17px;color:var(--soft)}
+.slab{background:var(--y);color:#101418;padding:2px 8px;border-radius:3px;font-weight:600}
+figure{margin:18px 0 0;position:relative;background:#7f7f7f;line-height:0;border-radius:4px;overflow:hidden}
+figure img{width:100%;height:auto;display:block;image-rendering:auto}
+figure svg{position:absolute;inset:0;width:100%;height:100%}
+.r{fill:transparent;stroke:var(--y);stroke-width:5;cursor:pointer;transition:fill .15s}
+.r.on,.r:hover{fill:rgba(255,216,74,.22)}
+.badge circle{fill:#101418;stroke:var(--y);stroke-width:4}
+.badge text{fill:var(--y);font:700 34px Manrope,sans-serif;text-anchor:middle;dominant-baseline:central}
+.badge{cursor:pointer}
+figcaption{line-height:1.4;font-size:13px;color:var(--soft);padding-top:8px;background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 18px 14px;scroll-margin-top:16px;transition:box-shadow .15s}
+.card.on{box-shadow:0 0 0 3px var(--y)}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:#101418;color:var(--y);border:3px solid var(--y);display:grid;place-items:center;font-weight:700}
+.meta{font-size:13px;color:var(--soft);margin-bottom:10px}
+dl{margin:0}
+dt{font-weight:700;font-size:14px;margin-top:10px}
+dd{margin:2px 0 0}
+dd ul{margin:4px 0 0;padding-left:18px}
+dd li{margin:2px 0}
+.doc{border-left:4px solid var(--y);padding-left:10px}
+.ours{border-left:4px solid var(--soft);padding-left:10px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:0 6px;border-radius:3px;background:var(--y);color:#101418;margin-right:4px}
+.tag.o{background:var(--soft);color:var(--bg)}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-top:12px}
+.extra{border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.r,.card{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>What each part of the test chart checks</h1>
+<p class="lead">The 1080p chart as ScalerChart draws it. Each outlined area is one kind of test; its number leads to an explanation below. <span class="slab">EBU Tech 3384 sets no pass limits</span>: it describes what to look for and says it recommends no settings. The limits ScalerAnalyze uses are our own defaults, marked as such.</p>
+<div class="key"><span><span class="tag">document</span>what EBU Tech 3384 says or asks for</span><span><span class="tag o">ours</span>how ScalerAnalyze judges it by default (changeable with <code>limits</code>)</span></div>
+<figure>
+<img src="chart.png" width="1920" height="1080" alt="The test chart: four crosses top left, four colour squares top centre, a moving zone plate across the bottom, horizontal and vertical gratings on the right">
+<svg id="ov" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+</figure>
+<figcaption>Frame 0 of the 1080p chart. At 2160p the layout is the same, twice the size. Click a number or an outline to jump to its explanation.</figcaption>
+</div>
+</section>
+
+<section class="band extra">
+<div class="wrap">
+<h2>The areas, and what the document recommends</h2>
+<div class="cards" id="cards"></div>
+</div>
+</section>
+
+<section class="band extra">
+<div class="wrap">
+<h2>Beyond the document</h2>
+<div class="cards">
+<div class="card"><div class="head"><div class="num">+</div><h3>Moiré plates (separate charts)</h3></div>
+<div class="meta">ScalerChart <code>mode="zone"</code> and <code>mode="hyper"</code> · rows M1–M3</div>
+<p>Not in EBU Tech 3384. A full-frame circular or hyperbolic zone plate, where the frequency is known at every pixel. That lets the analyzer split the output into what passed, what aliased, and (interlaced) what will twitter.</p>
+<dl><dt class="ours"><span class="tag o">ours</span>Default limits</dt><dd class="ours">Passband 90–110 %; aliasing ≤ 2 %; twitter ≤ 40 % (plain weave gives about 82, field-filtered interlacers about 28–30).</dd></dl></div>
+<div class="card"><div class="head"><div class="num">≠</div><h3>Where our chart differs</h3></div>
+<div class="meta">CHECKLIST.md, rows D1–D9</div>
+<p>We follow what the document's text intends where its own picture files differ from it. The main differences: the gratings of the 2160p chart really go above the 1080 limit, so aliasing can be tested; the zone plate reaches the finest 1080 detail at every size; levels are exact (no 8-bit steps, no dither); black is code 64, not 0.</p></div>
+</div>
+</div>
+</section>
+
+<script>
+{
+const A = [
+ {id:'cross', n:1, x:90, y:90, w:570, h:270, bx:375, by:62,
+  t:'Crosses: ringing at hard edges', s:'§2.2.3 · rows C1–C4, C7',
+  what:'Black and white bars on mid grey, with perfectly hard steps (grey 512 to black 64 and to white 940). A scaler’s filter turns each step into a slope; a sharp filter also adds ripples (“ringing”) on either side.',
+  doc:['Look at the ringing at every step, before and after it: a filter can ring more on one side.','With interlacing filters, the vertical arms (vertical filter) may ring very differently from the horizontal ones.','More ringing here means more visible ringing on captions, graphics and sharp edges in pictures.','No number is given.'],
+  ours:['Ringing before, after and inside each step ≤ 5 % of the step; ringing dies out within 4 output pixels.','Interlaced output: line flicker (the two fields disagreeing) at horizontal edges ≤ 25 %.']},
+ {id:'double', n:2, x:90, y:390, w:570, h:270, bx:375, by:362,
+  t:'Double-line crosses: thin detail', s:'§2.2.3, Figure 5 · rows C5, C6',
+  what:'The same bars with a thin line of the opposite level inside. A thin line is where a soft filter loses contrast and a ringing filter shows halos.',
+  doc:['Shown in Figure 5 as part of the ringing test; no separate rule.'],
+  ours:['The thin line keeps 80–115 % of its contrast.','Ringing outside the bars ≤ 5 %, as for area 1.']},
+ {id:'colour', n:3, x:690, y:90, w:570, h:570, bx:975, by:62,
+  t:'Colour squares: luma and chroma together', s:'§2.2.4 · rows K1–K3, U3, U6',
+  what:'White and the three BT.709 primaries, each with small squares of the other colours inside. Colour (chroma) is often filtered separately from brightness (luma); if the two get out of step, edges of coloured objects get fringes.',
+  doc:['There should be no white or black pixels around the small red, green and blue squares. If there are, luma and chroma are out of step (a timing or phase offset).','Look for chroma ringing at the steps between colours.','View the monitor straight on.','No number is given; “no white or black pixels” means none.'],
+  ours:['Chroma edge within 0.25 output pixel of the luma edge.','Luma disagreeing with the colour by ≤ 5 % around the squares.','Chroma ringing ≤ 10 % of the colour step.','Levels within 1 code, colours within 1 %.']},
+ {id:'hgrat', n:4, x:1290, y:40, w:170, h:920, bx:1375, by:22,
+  t:'Horizontal gratings', s:'§2.2.1, Table 1 · rows G1–G9, R1, R3',
+  what:'Twelve bands of vertical stripes, finer from top to bottom (band k at k × 6.73 % of the chart’s finest possible detail). The even bands are the document’s six gratings, 13.5 % to 80.8 %. They test the horizontal filter: how much detail survives, and whether detail too fine for the output turns into false coarse stripes (aliasing).',
+  doc:['2160p → 1080p: the bands too fine for 1080 should be strongly reduced, with little or no aliasing.','1080p → 2160p: no reduction of the finer gratings, little or no aliasing.','1080p → 1080i: almost no horizontal roll-off.','Measure the highest and lowest values of each grating (waveform monitor) and plot amplitude against grating.'],
+  ours:['Coarse bands (below half the output’s limit) kept at 90–110 %.','Bands at or above 1.15 × the output’s limit ≤ 2 % (they can only show as aliasing).','Upscaling: every band ≥ 95 %, false mirror images ≤ 2 %.','1080p → 1080i: every horizontal band ≥ 95 %.']},
+ {id:'vgrat', n:5, x:1490, y:40, w:170, h:920, bx:1575, by:22,
+  t:'Vertical gratings', s:'§2.2.1 · rows G4–G8',
+  what:'The same twelve frequencies as horizontal stripes. They test the vertical filter, which is where interlacing differs: each field has only half the lines, so fine vertical detail must be reduced or it flickers (“twitter”).',
+  doc:['Interlacing filters reduce vertical detail below horizontal, traditionally to about 0.7 of it (the Kell factor).','2160p → 1080i: horizontal as for 2160p → 1080p, the vertical roll-off starting lower.','1080p → 1080i: vertical roll-off starting around the fourth grating.','The higher the top gratings reach, the more visible aliasing to expect.'],
+  ours:['Where vertical falls to 50 %: 0.55–0.70 of where horizontal does (set by a viewing test; the document\'s 0.7 is the upper edge).','1080p → 1080i: the first of the six gratings below 90 % is the 3rd, 4th or 5th.','Interlaced: the 80.8 % grating ≤ 25 % (above what one field can carry).']},
+ {id:'vt', n:6, x:90, y:690, w:1170, h:320, bx:675, by:672,
+  t:'Moving zone plate: motion and interlacing', s:'§2.2.2 · rows Z1–Z5, U4',
+  what:'Horizontal stripes that get finer upwards (flat at the bottom, the finest 1080 detail at the top) and move faster to the right (still at the left, 25 cycles per second at the right edge). It shows how an interlacer treats detail in motion.',
+  doc:['Without temporal filtering (no mixing of neighbouring frames) a lot of aliasing appears; with it, little.','Watch the height at which the stripes start to fade: the more it changes between the left (still) and right (fast) end, the more temporal filtering. Same height: no temporal filtering, or no interlacing.','Analysis software: measure a rolling amplitude at fixed horizontal positions and plot it.','The files may be played at other frame rates only by mapping frames directly, without interpolation.'],
+  ours:['No temporal filtering expected (default): fade-out height left vs right differs by ≤ 0.02 cycles per line. With temporal=true the difference must be larger.','Every output frame (or field) shows the source frame it should.']},
+ {id:'grey', n:7, x:12, y:12, w:66, h:66, bx:45, by:118,
+  t:'Grey background: levels and handling', s:'§2.2 · rows U1–U3, U5, U6',
+  what:'Everything sits on mid grey (code 512). Flat areas show whether levels and colours stay exact through the system.',
+  doc:['Levels as EBU R 103 (BT.709, nominal range).','No filtering of the pattern itself, and no format or colour conversion except by the system under test.','Conversions covered: 2160p → 1080p, 2160p → 1080i, 1080p → 1080i, and 1080p → 2160p.','Files are 10-bit 4:2:2 at 50 frames per second.'],
+  ours:['Every flat area within 1 code of its level; colours within 1 %.','Other conversions are measured too and reported as “other”.']},
+ {id:'free', n:8, x:1680, y:12, w:228, h:1056, bx:1794, by:540,
+  t:'Free strip: the results', s:'not part of the test',
+  what:'Nothing to test here. With overlay=true, ScalerAnalyze writes its pass / fail list into this strip and draws bar plots of the grating amplitudes under the zone plate.',
+  doc:['The document asks for amplitude plots of the gratings and of the zone plate; the overlay provides them.'],
+  ours:['Green: pass, red: fail, white: reported only.']}
+];
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const ov = document.getElementById('ov');
+ov.innerHTML = A.map(a => `<g data-id="${a.id}"><rect class="r" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="6"/>` +
+  `<g class="badge"><circle cx="${a.bx}" cy="${a.by}" r="26"/><text x="${a.bx}" y="${a.by}">${a.n}</text></g></g>`).join('');
+const li = xs => '<ul>' + xs.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+document.getElementById('cards').innerHTML = A.map(a => `<div class="card" id="${a.id}">
+ <div class="head"><div class="num">${a.n}</div><h3>${esc(a.t)}</h3></div>
+ <div class="meta">${esc(a.s)}</div><p>${esc(a.what)}</p>
+ <dl><dt class="doc"><span class="tag">document</span>What EBU Tech 3384 says</dt><dd class="doc">${li(a.doc)}</dd>
+ <dt class="ours"><span class="tag o">ours</span>How ScalerAnalyze judges it</dt><dd class="ours">${li(a.ours)}</dd></dl></div>`).join('');
+const mark = (id, on) => {
+  ov.querySelector(`[data-id="${id}"] .r`)?.classList.toggle('on', on);
+  document.getElementById(id)?.classList.toggle('on', on);
+};
+ov.addEventListener('click', e => {
+  const g = e.target.closest('[data-id]'); if (!g) return;
+  const id = g.dataset.id;
+  document.getElementById(id).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+  A.forEach(a => mark(a.id, a.id === id));
+});
+for (const a of A) {
+  const c = document.getElementById(a.id);
+  c.addEventListener('mouseenter', () => mark(a.id, true));
+  c.addEventListener('mouseleave', () => mark(a.id, false));
+}
+}
+</script>
+</body>
+</html>

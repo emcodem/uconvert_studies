@@ -1,0 +1,12 @@
+{
+ "name": "balanced",
+ "description": "balanced with the top-left grid: each output pixel sits on the top-left source pixel of its block (progressive and interlaced).",
+ "target": {
+  "scan": "interlaced",
+  "field_order": "tff"
+ },
+ "design": {
+  "align_progressive": "top_left",
+  "align_interlaced": "top_left"
+ }
+}
