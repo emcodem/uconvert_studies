@@ -63,11 +63,40 @@ twitter.
   (balanced about 5), and it is a long filter (80 UHD pixels per HD pixel and axis). Not yet judged by eye.
 - The clamp removes the halo of either filter without touching detail, but it decides per pixel.
 
+## Signal range (EBU R 103 v3.0)
+
+Halo is in % of the edge's own step, so whether it leaves the legal range depends on the step: an edge that ends at
+white or black carries its overshoot beyond it. R 103 ranges, for Y and R, G, B alike: nominal 0 to 100 %
+(8 bit 16-235), preferred -5 to 105 % (5-246), total -6.8 to 109 % (1-254, beyond it the signal clips).
+Tolerance: up to 1 % of the picture may overshoot the nominal range into the headroom, and up to 1 % may be outside
+the preferred range (R 103 states the 1 % for the preferred range; for the nominal range the same figure is applied
+here). The total range and the no-video codes beyond it (8 bit 0 and 255) have no tolerance: exact limits.
+The page grades each level in four steps: nominal, within 1 % of the nominal range (-1 to 101 %), in the headroom,
+outside preferred or clipped. The 1 % level margin is the grading of this study, not a figure from R 103.
+
+| candidate | full black-to-white edge: highest / lowest | after the R 103 filter | real picture: Y outside preferred |
+|---|---|---|---|
+| source (UHD) | | | none |
+| balanced + clamp 4x4 | 100.0 / 0.0 % | 100.0 / 0.0 % | none |
+| balanced, centre grid | 109.8 / -9.8 % (clips) | 100.9 / -0.9 % | 0.10 % |
+| balanced, top-left grid | 109.0 / -8.9 % (clips) | 100.7 / -0.6 % | 0.11 % |
+| Lanczos taps=20 + clamp 4x4 | 100.0 / 0.0 % | 100.0 / 0.0 % | none |
+| LanczosResize taps=20 | 110.0 / -10.0 % (clips) | 100.7 / -0.7 % | 0.10 % |
+| LinProg low-ringing (aimed at balanced) | 107.8 / -7.8 % (clips below black) | 101.3 / -1.3 % | 0.078 % |
+| Spline36Resize | 107.4 / -7.4 % (clips below black) | 101.1 / -1.1 % | 0.058 % |
+
+- Every fixed candidate leaves the preferred range on a full-swing edge (limit: 5 % overshoot per step; clipping from
+  about 9 %, 7 % on the black side). The clamp variants stay inside the nominal range.
+- Measured the R 103 way nothing fails: its measurement filter averages the halo away, and the pixels concerned are far
+  below the 1 % of the picture R 103 tolerates.
+- Real picture: one frame, "park dancers" with the news graphic; share of the pixels, source against output.
+- R 103 advises against legalising before all processing is done, so no clip to the nominal range is proposed.
+
 ## What the page shows
 
 - **Which filter to use**: the candidate tables above, graded green / yellow / red, and what they mean.
 - One folded section per question: fine detail, moire (zone plate, moire made visible x8), halo at hard edges,
-  interlaced output (Kell factor, line flicker), EBU Tech 3384 statement by statement.
+  signal range against EBU R 103, interlaced output (Kell factor, line flicker), EBU Tech 3384 statement by statement.
 - **All recipes**: good and bad sides and test cards for every filter measured, including the ones that are not
   candidates (Lanczos3, UserDefined2, SinPowerResize, DTL's LinProgResize example kernel, other interlace routes).
 - **Side studies**: the anti-ringing clamp (window size, a Doom9 variant) and DTL's computed kernels.
