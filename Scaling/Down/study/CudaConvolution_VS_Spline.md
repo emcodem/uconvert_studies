@@ -48,8 +48,8 @@ twitter.
 
 ## Halo between the pixels
 
-The pixels are samples of a signal. Scaling again, D/A conversion or a waveform monitor that interpolates shows that
-signal also between the pixels, where it can go higher than any pixel. There all
+The pixels are samples of a signal. The next scaler, for example a UHD TV that scales HD up, computes new
+pixels from that signal, also between the old ones, where it can go higher than any pixel. There all
 candidates are close together (measured after an ideal, sinc, reconstruction).
 
 | candidate | overshoot: pixel values | reconstructed | ringing after it: pixel values | reconstructed | ringing reaches: pixel values | reconstructed |

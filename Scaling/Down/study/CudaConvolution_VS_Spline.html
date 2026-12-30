@@ -181,7 +181,7 @@ it are the soft ones. The charts show the brightness across one dark-to-white ed
 red above. Verdict: least and most overshoot, the worse of the two directions. Worst over all edge positions, in % of the step. <i>Ringing after it</i>: the ripple after the first overshoot (repeated
 faint lines parallel to the edge). All columns read the pixel values.</p>
 <h4>Between the pixels</h4>
-<p>The pixels are samples of a signal. Scaling again, D/A conversion or a waveform monitor that interpolates shows that signal also
+<p>The pixels are samples of a signal. The next scaler, for example a UHD TV that scales HD up, computes new pixels from that signal, also
 between the pixels, and there it can go higher than any pixel (ideal, sinc reconstruction). Spline36's lead nearly disappears there:
 its overshoot comes close to the sharper filters, and its ringing reaches as far as that of Lanczos taps=20.</p>
 <div class="tw"><table class="grade"><tr><th>candidate</th><th>overshoot: pixel values</th><th>between the pixels</th><th>ringing after it: pixel values</th><th>between the pixels</th><th>ringing reaches: pixel values</th><th>between the pixels</th><th>overshoot in linear light, bright / dark side</th></tr><tr><td>balanced, centre grid</td><td class="n">9.8 %</td><td class="n">10.0 %</td><td class="n">4.8 %</td><td class="n">5.2 %</td><td class="n">5.0 px</td><td class="n">10.0 px</td><td class="n">18.9 / 10.4 %</td></tr><tr><td>balanced, top-left grid</td><td class="n">9.0 %</td><td class="n">10.8 %</td><td class="n">4.5 %</td><td class="n">6.0 %</td><td class="n">4.9 px</td><td class="n">9.4 px</td><td class="n">17.4 / 11.2 %</td></tr><tr><td>LanczosResize taps=20</td><td class="n">10.0 %</td><td class="n">10.0 %</td><td class="n">5.3 %</td><td class="n">5.5 %</td><td class="n">8.0 px</td><td class="n">11.1 px</td><td class="n">18.7 / 10.7 %</td></tr><tr><td>Spline36Resize</td><td class="n">7.4 %</td><td class="n">9.5 %</td><td class="n">1.5 %</td><td class="n">4.6 %</td><td class="n">2.3 px</td><td class="n">10.1 px</td><td class="n">16.8 / 10.1 %</td></tr></table></div>
@@ -341,7 +341,7 @@ leave at most 0.3 % from 121 % of the limit on; Spline36 still leaves 35 % at 10
 <p>A clamp runs after the resize and limits every HD pixel to the darkest and brightest UHD pixel around it. In the pixel values the halo is gone, and
 detail and moir&eacute; stay about as they were. It is not kept, for three reasons:</p>
 <ul class="keyf">
-<li><b>The halo is still there between the pixels:</b> 9.7 % with the clamp, 10.0 % without. It comes back at the next scale, D/A conversion or on a waveform monitor.</li>
+<li><b>The halo is still there between the pixels:</b> 9.7 % with the clamp, 10.0 % without. It comes back at the next scale, for example when a UHD TV scales the HD picture up.</li>
 <li><b>Edges become uneven:</b> their width changes by up to 0.49 HD pixels with their position between the pixels, against 0.12 without the clamp, so moving edges may pulse.</li>
 <li><b>It decides per pixel,</b> unlike every fixed filter here, so test patterns cannot vouch for real pictures, and it is an extra pass.</li>
 </ul>
