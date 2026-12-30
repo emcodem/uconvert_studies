@@ -75,7 +75,7 @@ linear light and how much an edge changes its width with its position.
   (80 UHD pixels per HD pixel and axis). Not yet judged by eye.
 - That Lanczos taps=20 passes every EBU 3384 check says little about its halo: the checks read the pixels at one edge
   position, where it overshoots by 1.0 %; at the worst position it is 10.0 % (Spline36: 1.7 % and 7.4 %). ScalerAnalyze
-  now also reports the signal between the pixels (row C8, no limit yet): 9.4 % and 8.9 %.
+  now also reports the signal between the pixels (no limit yet): 9.4 % and 8.9 %.
 - Spline36's shorter ringing holds on the pixel values only; reconstructed it reaches as far as that of Lanczos taps=20.
 
 ## Tested, not kept
