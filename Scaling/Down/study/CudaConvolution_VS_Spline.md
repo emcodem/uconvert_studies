@@ -84,8 +84,13 @@ linear light and how much an edge changes its width with its position.
   the pixel values only. Between the pixels the overshoot is still 9.7 % (10.0 % without the clamp, Lanczos taps=20), the
   width of an edge changes four times as much with its position (0.49 against 0.12 HD pixels), so moving edges may pulse
   (not checked by eye), and it decides per pixel.
-- **The other recipes** (Lanczos3, UserDefined2, SinPowerResize, LinProg kernels, other interlace routes): one table on the
-  page with the numbers and the reason.
+- **DTL's filters** (UserDefined2Resize, SinPowerResize, LinProgResize) allow one stronger overshoot and let almost nothing ring
+  after it. That works: between the pixels UserDefined2 b=80 c=-20 s=4 rings 0.7 % and ends after 2.5 HD pixels (balanced 5.2 %,
+  10 pixels). The price is fine detail (0.15 left at 0.9 of the HD limit, LinProgResize 0.50, balanced 0.86) and a larger
+  first overshoot (12.5 %, balanced 10.0 %).
+- **The other recipes** (Lanczos3, other interlace routes): in the same table on the page, with the numbers and the reason.
+- **The bad sides, shown**: the page has curves and pictures of each fault next to a filter that was kept (too soft, moire,
+  halo, uneven edges with the clamp, line twitter), and good and bad sides with a test card for every dropped recipe.
 - **An idea for later**: a 20-tap kernel computed with DTL's linear programming method on the signal between the pixels. Detail
   like Spline36 (1.02 / 0.65 at 0.7 / 0.9), moire 1.4 % instead of 10.8 %, halo between the pixels 9.2 % (Spline36 9.5 %);
   more halo and ringing on the pixel values (8.9 / 4.8 %, Spline36 7.4 / 1.5 %) and more coarse moire (1.5 %, Spline36 0.3 %).
@@ -125,7 +130,7 @@ outside preferred or clipped. The 1 % level margin is the grading of this study,
 - One folded section per question: fine detail, moire (zone plate, moire made visible x8), halo at hard edges,
   signal range against EBU R 103, interlaced output (Kell factor, line flicker), EBU Tech 3384 statement by statement.
 - **The candidates one by one**: good and bad sides and test cards.
-- **Tested, not kept**: the clamp and the 23 dropped recipes, with the reason.
+- **Tested, not kept**: the clamp and the 23 dropped recipes, with the reason and the faults shown.
 
 The EBU Tech 3384 test chart was built from the document's text by our own generator; the pattern files EBU offers
 were not used.
