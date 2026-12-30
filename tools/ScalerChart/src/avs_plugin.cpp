@@ -177,7 +177,7 @@ AVSValue __cdecl create_analyze(AVSValue args, void*, IScriptEnvironment* env) {
     sp.chart.w = args[1].AsInt(3840);
     sp.chart.h = args[2].AsInt(2160);
     const std::string mode = args[3].AsString("chart");
-    if (!parse_mode(mode, sp.chart.mode)) env->ThrowError("ScalerAnalyze: mode must be \"chart\", \"zone\" or \"hyper\"");
+    if (!parse_mode(mode, sp.chart.mode)) env->ThrowError("ScalerAnalyze: mode must be \"chart\", \"zone\", \"hyper\" or \"edges\"");
     sp.chart.period = args[4].AsInt(100);
     PClip source = args[5].Defined() ? args[5].AsClip() : PClip();
     sp.interlaced = args[6].AsBool(false);

@@ -49,7 +49,7 @@ VapourSynth API 4.
 |---|---|---|---|
 | `ScalerChart(...)` | `core.scaler.Chart(...)` | | |
 | `width`, `height` | same | 3840, 2160 | frame size; any size from 16, even where the subsampling needs it |
-| `mode` | same | `"chart"` | `"chart"`: the full test chart; `"zone"`: circular zone plate over the frame; `"hyper"`: hyperbolic zone plate |
+| `mode` | same | `"chart"` | `"chart"`: the full test chart; `"zone"`: circular zone plate over the frame; `"hyper"`: hyperbolic zone plate; `"edges"`: hard edges and thin lines at 16 positions between two pixels, both directions |
 | `length` | same | 50 | frames |
 | `fps_num`, `fps_den` | `fpsnum`, `fpsden` | 50, 1 | frame rate |
 | `bits` | same | 16 | 10, 12, 14, 16 (integer) or 32 (float) |
@@ -92,7 +92,7 @@ res = core.scaler.Analyze(out, report='out.json')
 print(res.get_frame(0).props['SA_Failed'])
 ```
 
-The analyzer reads the first frames it needs (8 source frames for the chart, 2 for zone / hyper; an interlaced
+The analyzer reads the first frames it needs (8 source frames for the chart, 2 for zone / hyper / edges; an interlaced
 output frame holds two source frames), computes the report once, writes the files and attaches the properties to
 every frame. The picture passes through unchanged unless `overlay` is set.
 
@@ -100,7 +100,7 @@ every frame. The picture passes through unchanged unless `overlay` is set.
 |---|---|---|---|
 | clip | `clip` | | the scaler's output: planar YUV or Y, any bit depth, any subsampling |
 | `src_width`, `src_height` | same | 3840, 2160 | size of the chart the output was made from |
-| `mode` | same | `"chart"` | the chart's mode: `"chart"`, `"zone"`, `"hyper"` |
+| `mode` | same | `"chart"` | the chart's mode: `"chart"`, `"zone"`, `"hyper"`, `"edges"` |
 | `period` | same | 100 | the chart's period (zone / hyper) |
 | `source` | same | none | the source clip itself (for example a decoded chart file); without it the analyzer generates the chart |
 | `src_subsampling` | same | as the clip | chroma of the generated source: `"444"`, `"422"`, `"420"` (when the scaler was fed a different format than it outputs) |

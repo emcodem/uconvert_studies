@@ -7,7 +7,7 @@
 
 namespace sc {
 
-enum class ChartMode { Chart, Zone, Hyper };
+enum class ChartMode { Chart, Zone, Hyper, Edges };
 
 bool parse_mode(const std::string& s, ChartMode& m);
 const char* mode_name(ChartMode m);
@@ -36,6 +36,12 @@ constexpr int kZoneX0 = 100, kZoneX1 = 1250, kZoneY0 = 700, kZoneY1 = 1000;
 constexpr double kZoneMid = 502.0, kZoneAmp = 438.0;
 constexpr double kZoneVmax = 0.5;        // cycles per 1080 line at the top of the VT plate
 constexpr double kZoneTmax = 25.0;       // Hz at the right end, at 50 frames/s
+// edges mode: a bright bar and a line one unit wide in 16 blocks; block k is shifted by k/16 unit. Left half: 16 rows of
+// blocks with vertical edges (H filter); right half: 16 columns with horizontal edges (V filter).
+constexpr int kEdgeN = 16, kEdgeBlkH = 64, kEdgeBlkV = 60, kEdgeSplit = 960;
+constexpr int kEdgeH0 = 160, kEdgeH1 = 520, kEdgeHL = 720;     // bar from, to, line (x units)
+constexpr int kEdgeV0 = 200, kEdgeV1 = 560, kEdgeVL = 800;     // the same down (y units)
+constexpr double kEdgeLo = 283.0, kEdgeHi = 721.0;             // 25 % and 75 % of black..white: no lobe reaches the ends
 } // namespace layout
 
 class Chart {
@@ -55,6 +61,7 @@ private:
     void static_chroma(const Subsampling& ss, Plane& cb, Plane& cr) const;
     void paint_vt_zone(int t, Plane& y) const;
     void paint_full_zone(int t, Plane& y) const;
+    void paint_edges(Plane& y) const;
 };
 
 } // namespace sc

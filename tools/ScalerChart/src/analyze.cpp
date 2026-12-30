@@ -267,7 +267,8 @@ void halo_side(const std::vector<double>& x, const std::vector<double>& err, dou
 }
 
 // Overshoot / ringing / length (max over both outer sides of the bar) for one profile, in % and output pixels.
-std::array<double, 3> halo_split(const std::vector<double>& p, double gr, double b) {
+// step = distance of two samples in output pixels; samples closer than skip to the 50 % point are left out.
+std::array<double, 3> halo_split(const std::vector<double>& p, double gr, double b, double step = 1.0, double skip = 0.75) {
     const double s = std::fabs(b - gr), sg = gr > b ? 1.0 : -1.0;
     const int n = static_cast<int>(p.size());
     // 50 % crossings: first from the start, first from the end
@@ -281,13 +282,13 @@ std::array<double, 3> halo_split(const std::vector<double>& p, double gr, double
         std::vector<double> xs, es;
         if (side == 0) {
             for (int i = static_cast<int>(std::floor(xa)); i >= 0; --i) {
-                const double d = xa - i;
-                if (d > 0.75) { xs.push_back(d); es.push_back(sg * (p[i] - gr) / s); }
+                const double d = (xa - i) * step;
+                if (d > skip) { xs.push_back(d); es.push_back(sg * (p[i] - gr) / s); }
             }
         } else {
             for (int i = static_cast<int>(std::ceil(xb)); i < n; ++i) {
-                const double d = i - xb;
-                if (d > 0.75) { xs.push_back(d); es.push_back(sg * (p[i] - gr) / s); }
+                const double d = (i - xb) * step;
+                if (d > skip) { xs.push_back(d); es.push_back(sg * (p[i] - gr) / s); }
             }
         }
         double ov, rg, len;
@@ -295,6 +296,39 @@ std::array<double, 3> halo_split(const std::vector<double>& p, double gr, double
         out[0] = std::max(out[0], 100 * ov);
         out[1] = std::max(out[1], 100 * rg);
         out[2] = std::max(out[2], len);
+    }
+    return out;
+}
+
+// The signal between the samples: ideal sinc reconstruction at n points per sample. Beyond its ends the profile stays at
+// the level base, so the sum over its samples is exact.
+std::vector<double> sinc_up(const std::vector<double>& p, double base, int n) {
+    std::vector<double> o;
+    if (p.empty()) return o;
+    o.reserve((p.size() - 1) * n + 1);
+    for (size_t k = 0; k <= (p.size() - 1) * n; ++k) {
+        if (k % n == 0) { o.push_back(p[k / n]); continue; }
+        const double x = static_cast<double>(k) / n;
+        double v = 0;
+        for (size_t i = 0; i < p.size(); ++i) {
+            const double t = kPiD * (x - static_cast<double>(i));
+            v += (p[i] - base) * std::sin(t) / t;
+        }
+        o.push_back(base + v);
+    }
+    return o;
+}
+
+// halo_split() on the reconstructed signal. fields: the profile is woven, each field is reconstructed on its own (the
+// worse one counts, length in field lines).
+std::array<double, 3> halo_recon(const std::vector<double>& p, double gr, double b, bool fields) {
+    const int n = 16, nf = fields ? 2 : 1;
+    std::array<double, 3> out{0, 0, 0};
+    for (int f = 0; f < nf; ++f) {
+        std::vector<double> q;
+        for (size_t i = f; i < p.size(); i += nf) q.push_back(p[i]);
+        const std::array<double, 3> h = halo_split(sinc_up(q, gr, n), gr, b, 1.0 / n, 0.0);
+        for (int k = 0; k < 3; ++k) out[k] = std::isfinite(h[k]) ? std::max(out[k], h[k]) : kNaN;
     }
     return out;
 }
@@ -596,6 +630,7 @@ const RowDef kRows[] = {
     {"C5", "Fig. 5", "double-line crosses: inner line contrast"},
     {"C6", "2.2.3", "double-line crosses: ringing"},
     {"C7", "1.1 (6), 2.2.3", "interlaced line flicker at horizontal edges"},
+    {"C8", "2.2.3", "overshoot, ringing and ring length between the pixels"},
     {"K1", "2.2.4", "colour squares: exact BT.709 colours"},
     {"K2", "2.2.4", "no white or black pixels at the small squares (luma / chroma timing)"},
     {"K3", "2.2.4", "chroma ringing at the colour steps"},
@@ -603,6 +638,10 @@ const RowDef kRows[] = {
     {"M1", "1.1 (2)", "zone plate: passband kept"},
     {"M2", "1.1 (4), 2.2.1", "zone plate: aliasing (moire)"},
     {"M3", "1.1 (6), 2.2.1", "zone plate: twitter (interlaced)"},
+    {"E1", "2.2.3", "edges at 16 positions: pixel values"},
+    {"E2", "2.2.3", "edges at 16 positions: between the pixels"},
+    {"E3", "2.2.3", "edges at 16 positions: between the pixels, linear light"},
+    {"E4", "2.2.3", "edges at 16 positions: same width and brightness everywhere"},
     {"B1", "3", "bibliography"},
 };
 
@@ -1020,6 +1059,23 @@ void chart_rows(Ctx& c) {
         r.num("overshoot_max", ov).num("ringing_max", rg).num("length_max_px", ln);
         r.rule = "overshoot and ringing <= " + fmt(th.ring_max, 1) + " %, ring length <= " + fmt(th.ring_len_max, 1) + " output pixels";
         r.result = pf(std::isfinite(ov) && ov <= th.ring_max && rg <= th.ring_max && ln <= th.ring_len_max);
+        r.note = "pixel values at one edge position; another position can overshoot more, see C8 and the edges chart";
+    }
+    {   // C8: C4 on the reconstructed signal
+        Row& r = *rep.find("C8");
+        double ov = 0, rg = 0, ln = 0;
+        bool ok = true;
+        auto add = [&](const char* name, const std::vector<double>& p, double grey, double bar, bool fields) {
+            const std::array<double, 3> h = halo_recon(p, grey, bar, fields);
+            r.arr(name, v3(h));
+            ok = ok && std::isfinite(h[0]) && std::isfinite(h[1]) && std::isfinite(h[2]);
+            ov = std::max(ov, h[0]); rg = std::max(rg, h[1]); ln = std::max(ln, h[2]);
+        };
+        add("black_V", cb.pv, cb.grey, cb.bar, c.inter); add("black_H", cb.ph, cb.grey, cb.bar, false);
+        add("white_V", cw.pv, cw.grey, cw.bar, c.inter); add("white_H", cw.ph, cw.grey, cw.bar, false);
+        r.num("overshoot_max", ov).num("ringing_max", rg).num("length_max_px", ln);
+        r.rule = "reported: C4 after an ideal (sinc) reconstruction, 16 points per pixel; interlaced V per field, length in field lines";
+        r.result = ok ? Result::Info : Result::Fail;
     }
     // thin double-line crosses
     std::map<std::string, std::array<double, 2>> thin;
@@ -1540,6 +1596,129 @@ void zone_rows(Ctx& c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// edges mode: every edge position, pixel values and the signal between the pixels
+// ---------------------------------------------------------------------------------------------------------------
+
+constexpr int kUp = 16;            // reconstructed points per pixel
+
+// Points from * kUp .. to * kUp of the ideal sinc reconstruction of p, which stays at 0 beyond its ends.
+std::vector<double> sinc_range(const std::vector<double>& p, int from, int to) {
+    std::vector<double> o;
+    const int n = static_cast<int>(p.size());
+    for (int k = from * kUp; k <= to * kUp; ++k) {
+        const int i0 = k / kUp, f = k % kUp;
+        if (f == 0) { o.push_back(i0 < n ? p[i0] : 0.0); continue; }
+        // sin(pi (x - i)) = +-sin(pi f / kUp): only the sign changes from sample to sample
+        const double x = static_cast<double>(k) / kUp, s = std::sin(kPiD * f / kUp) / kPiD;
+        double v = 0;
+        for (int i = 0; i < n; ++i) v += (((i0 - i) & 1) ? -p[i] : p[i]) / (x - i);
+        o.push_back(v * s);
+    }
+    return o;
+}
+
+struct EdgeShape { double over_b = 0, over_d = 0, ring = 0, reach = 0; };   // bright / dark side; %, %, %, pixels
+
+// y: 0 = dark, 1 = bright, samples dx pixels apart, one rising edge with its 50 % point at sample position c
+EdgeShape edge_shape(const std::vector<double>& y, double c, double dx) {
+    std::vector<double> xb, eb, xd, ed;
+    for (size_t i = 0; i < y.size(); ++i) if (i > c) { xb.push_back((i - c) * dx); eb.push_back(y[i] - 1); }
+    for (size_t i = y.size(); i-- > 0;) if (i < c) { xd.push_back((c - i) * dx); ed.push_back(-y[i]); }
+    double ob, rb, lb, od, rd, ld;
+    halo_side(xb, eb, ob, rb, lb);
+    halo_side(xd, ed, od, rd, ld);
+    return {100 * ob, 100 * od, 100 * std::max(rb, rd), std::max(lb, ld)};
+}
+
+struct MinMax {
+    double lo = 1e300, hi = -1e300;
+    void add(double v) { if (std::isfinite(v)) { lo = std::min(lo, v); hi = std::max(hi, v); } else { bad = true; } }
+    bool bad = false;
+    std::vector<double> get() const { return bad || lo > hi ? std::vector<double>{kNaN, kNaN} : std::vector<double>{lo, hi}; }
+};
+
+struct EdgeStats { MinMax px_over, px_ring, px_reach, over, ring, reach, lin_b, lin_d, lin_ring, width, peak, line_width; };
+
+// p: one profile across bar and line in codes; u: samples per layout unit; from, to, line: the pattern in layout units
+void edge_measure(const std::vector<double>& p, double u, int from, int to, int line, EdgeStats& st) {
+    using namespace layout;
+    const int n = static_cast<int>(p.size()), e = static_cast<int>(std::lround(from * u)), l = static_cast<int>(std::lround(line * u));
+    const int cut = static_cast<int>(std::lround((to + line) / 2.0 * u));          // between bar and line
+    const double b0 = std::pow(0.25, 2.4), b1 = std::pow(0.75, 2.4);
+    std::vector<double> bar, bar_lin, ln;                                          // 0 = dark, 1 = bright
+    for (int i = 0; i < std::min(cut, n); ++i) {
+        bar.push_back((p[i] - kEdgeLo) / (kEdgeHi - kEdgeLo));
+        bar_lin.push_back((std::pow(std::max(0.0, (p[i] - kBlack) / (kWhite - kBlack)), 2.4) - b0) / (b1 - b0));
+    }
+    for (int i = cut; i < n; ++i) ln.push_back((p[i] - kEdgeLo) / (kEdgeHi - kEdgeLo));
+    // about 40 pixels on both sides, not beyond the picture or the middle of the bar
+    const int half = std::min({40, e, static_cast<int>((to - from) * u / 2)}), a = e - half, z = std::min(e + half, static_cast<int>(bar.size()) - 1);
+    // the crossing nearest to the edge: the search starts close to it, the ripple of a scaler does not reach 50 %
+    const std::vector<double> r = sinc_range(bar, a, z), rl = sinc_range(bar_lin, a, z);
+    const double c = cross50(r, 0, 1);
+    const EdgeShape rs = edge_shape(r, c, 1.0 / kUp), ls = edge_shape(rl, cross50(rl, 0, 1), 1.0 / kUp);
+    const EdgeShape ps = edge_shape(slice(bar, a, z + 1), c / kUp, 1.0);
+    if (!std::isfinite(c)) { st.over.bad = st.px_over.bad = st.lin_b.bad = st.width.bad = true; return; }
+    st.px_over.add(std::max(ps.over_b, ps.over_d)); st.px_ring.add(ps.ring); st.px_reach.add(ps.reach);
+    st.over.add(std::max(rs.over_b, rs.over_d)); st.ring.add(rs.ring); st.reach.add(rs.reach);
+    st.lin_b.add(ls.over_b); st.lin_d.add(ls.over_d); st.lin_ring.add(ls.ring);
+    // 10 % and 90 % points searched outwards from the 50 % point: strong ripple further out must not count
+    size_t lo = static_cast<size_t>(c), hi = lo + 1;
+    while (lo > 0 && r[lo] > 0.1) --lo;
+    while (hi + 1 < r.size() && r[hi] < 0.9) ++hi;
+    st.width.add((hi - (r[hi] - 0.9) / (r[hi] - r[hi - 1]) - lo - (0.1 - r[lo]) / (r[lo + 1] - r[lo])) / kUp);
+    const int lc = l - cut, lh = std::min(12, lc);
+    const std::vector<double> q = sinc_range(ln, lc - lh, std::min(lc + lh, static_cast<int>(ln.size()) - 1));
+    const size_t k = std::max_element(q.begin(), q.end()) - q.begin();
+    st.peak.add(100 * q[k]);
+    size_t i = k, j = k;
+    while (i > 0 && q[i] > q[k] / 2) --i;
+    while (j + 1 < q.size() && q[j] > q[k] / 2) ++j;
+    const double h = q[k] / 2, left = i + (h - q[i]) / (q[i + 1] - q[i]), right = j - (h - q[j]) / (q[j - 1] - q[j]);
+    st.line_width.add((right - left) / kUp);
+}
+
+void edge_rows(Ctx& c) {
+    using namespace layout;
+    const Plane& f = c.out[0].y;
+    const Geo& g = c.g;
+    EdgeStats H, V;
+    for (int k = 0; k < kEdgeN; ++k) {
+        const double my = (k + 0.5) * kEdgeBlkH, mx = kEdgeSplit + (k + 0.5) * kEdgeBlkV;
+        // the right half's pattern starts at kEdgeSplit: stop 60 units before it, where every ripple of the line has ended
+        edge_measure(med_cols(f, g.Y(my - 6), g.Y(my + 6), 0, g.X(kEdgeSplit - 60)), g.ux, kEdgeH0, kEdgeH1, kEdgeHL, H);
+        const std::vector<double> v = med_rows(f, 0, f.h, g.X(mx - 6), g.X(mx + 6));
+        if (!c.inter) { edge_measure(v, g.uy, kEdgeV0, kEdgeV1, kEdgeVL, V); continue; }
+        for (int fld = 0; fld < 2; ++fld) {
+            std::vector<double> q;
+            for (size_t i = fld; i < v.size(); i += 2) q.push_back(v[i]);
+            edge_measure(q, g.uy / 2, kEdgeV0, kEdgeV1, kEdgeVL, V);
+        }
+    }
+    auto put = [&](const char* id, const std::string& rule, std::initializer_list<std::pair<const char*, MinMax EdgeStats::*>> vals) {
+        Row& r = *c.rep.find(id);
+        bool ok = true;
+        for (const auto& kv : vals)
+            for (int s = 0; s < 2; ++s) {
+                const std::vector<double> m = ((s ? V : H).*kv.second).get();
+                ok = ok && all_finite(m);
+                r.arr(std::string(s ? "V_" : "H_") + kv.first, m);
+            }
+        r.rule = rule + "; smallest and largest value over 16 edge positions" + (c.inter ? ", V per field, distances in field lines" : "");
+        r.result = ok ? Result::Info : Result::Fail;
+    };
+    put("E1", "reported: first overshoot and ringing after it in % of the step, last distance with an error above 1 %",
+        {{"over", &EdgeStats::px_over}, {"ring", &EdgeStats::px_ring}, {"reach_px", &EdgeStats::px_reach}});
+    put("E2", "reported: E1 after an ideal (sinc) reconstruction",
+        {{"over", &EdgeStats::over}, {"ring", &EdgeStats::ring}, {"reach_px", &EdgeStats::reach}});
+    put("E3", "reported: E2 with the pixel values converted to linear light (gamma 2.4) first; 25 % to 75 % step",
+        {{"over_bright", &EdgeStats::lin_b}, {"over_dark", &EdgeStats::lin_d}, {"ring", &EdgeStats::lin_ring}});
+    put("E4", "reported, ideal: no change with the position; edge width 10-90 %, peak and half-height width of a line one 1080p pixel wide",
+        {{"edge_width_px", &EdgeStats::width}, {"line_peak", &EdgeStats::peak}, {"line_width_px", &EdgeStats::line_width}});
+    c.proto = "{}";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // X1: compare with a previous report
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -1632,7 +1811,10 @@ Report analyze(const AnalyzeSpec& spec, const std::vector<Image>& out, const std
         chart_rows(c);
         for (const char* id : {"M1", "M2", "M3"}) { Row& r = *rep.find(id); r.result = Result::NA; r.note = "needs the zone or hyper chart"; }
     } else {
-        zone_rows(c);
+        if (spec.chart.mode == ChartMode::Edges) {
+            edge_rows(c);
+            for (const char* id : {"M1", "M2", "M3"}) rep.find(id)->note = "needs the zone or hyper chart";
+        } else zone_rows(c);
         for (const RowDef& d : kRows) {
             Row& r = *rep.find(d.id);
             const char g0 = d.id[0];
@@ -1641,6 +1823,8 @@ Report analyze(const AnalyzeSpec& spec, const std::vector<Image>& out, const std
             }
         }
     }
+    if (spec.chart.mode != ChartMode::Edges)
+        for (const char* id : {"E1", "E2", "E3", "E4"}) rep.find(id)->note = "needs the edges chart";
     match_rows(c);
     {
         Row& r = *rep.find("R11");

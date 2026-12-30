@@ -203,7 +203,7 @@ void VS_CC analyze_create(const VSMap* in, VSMap* out, void*, VSCore* core, cons
     AnalyzeSpec& sp = o.spec;
     sp.chart.w = static_cast<int>(get_int(in, "src_width", 3840, api));
     sp.chart.h = static_cast<int>(get_int(in, "src_height", 2160, api));
-    if (!parse_mode(get_str(in, "mode", "chart", api), sp.chart.mode)) return fail("mode must be \"chart\", \"zone\" or \"hyper\"");
+    if (!parse_mode(get_str(in, "mode", "chart", api), sp.chart.mode)) return fail("mode must be \"chart\", \"zone\", \"hyper\" or \"edges\"");
     sp.chart.period = static_cast<int>(get_int(in, "period", 100, api));
     sp.interlaced = get_int(in, "interlaced", 0, api) != 0;
     sp.tff = get_int(in, "tff", 1, api) != 0;

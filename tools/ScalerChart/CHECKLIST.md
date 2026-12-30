@@ -153,6 +153,13 @@ away from the bar, outside ±2 / ±3 samples of the edges; inside = overshoot be
 | C5 | Fig. 5 | double-line crosses (a thin line of the other level inside each bar) | crosses 3, 4 | contrast of the 4-unit inner line in % of the source contrast, V and H (median profiles cy ± 12, from cx-70 ... cx-40) | 80-115 % **(default)** | `thin` | tested |
 | C6 | 2.2.3 | ringing before and after the step, both steps | crosses 3, 4 | grey-side ringing outside the double-line bars (as C2) | ≤ 5 % **(default)** | - (new) | tested |
 | C7 | 1.1 (6), 2.2.3 | temporal effect of an interlacer at horizontal edges: line flicker | horizontal arms of crosses 1, 2 (interlaced only) | largest difference between field 0 and field 1 interpolated to field 0's lines, across the arm's edges, in % of the step | ≤ 25 % **(default)** | (flicker in measure.py) | tested |
+| C8 | 2.2.3 | the C4 values of the signal between the pixels (what a waveform monitor with interpolation, a D/A converter or another scaler sees) | crosses 1, 2 | the C2 profiles after an ideal (sinc) reconstruction at 16 points per pixel, split as C4; interlaced V: each field on its own, the worse one, length in field lines | reported, no limit yet: a hard one-pixel edge itself overshoots by 13 % here | - (new) | tested |
+
+C2, C4 and C6 read the pixel values at the one position the chart's edges have on the output grid. At 2:1 that position is a lucky
+one for some filters: LanczosResize taps=20 shows 1.0 % overshoot there and 10.0 % at the worst position. C8 finds
+that peak for fixed progressive filters (9.4 %; an edge on its own gives 10.0 %, the ripple of the bar's other edge, 16 output
+pixels away at 1080p, takes off about 0.6 points). With a content-adaptive step (a clamp) or for interlaced V, the worst case needs
+several edge positions: use the `edges` chart (rows E1-E4).
 
 ### §2.2.4: chrominance ringing and timing (colour squares)
 
@@ -174,6 +181,22 @@ frames, 8-pixel frame border excluded. Frequencies in units of the output limit.
 | M1 | 1.1 (2) | sharpness without aliasing | zone / hyper | `pass`: both axes below 0.5 | 90-110 % **(default)** | `pass` | tested |
 | M2 | 1.1 (4), 2.2.1 | little or no aliasing | zone / hyper | `alias`: either axis above 1.1; `alias2`: either axis 1.5-2 | alias ≤ 2 %, alias2 ≤ 2 % **(default)** | `alias`, `alias2` | tested |
 | M3 | 1.1 (6), 2.2.1 | interlacing: vertical detail one field cannot carry (twitter) | zone / hyper, interlaced | `twit`: vertical 0.55-1.0 and horizontal below 0.5 | ≤ 40 % **(default)** (plain weave gives about 82) | `twit` | tested |
+
+### Edge positions (ScalerAnalyze on `edges` output)
+
+These extend C2, C4 and C8: the document's crosses have one edge position on the output grid, a moving picture has all of them. The
+`edges` chart holds a bright bar and a line one 1080p pixel wide in 16 blocks, shifted by 1/16 of a 1080p pixel from block to
+block, for the horizontal filter (left half, vertical edges) and the vertical filter (right half, horizontal edges). Each chart pixel is
+the average of the pattern over its area; levels 283 and 721 (25 % and 75 % of black to white), so that no ripple is clipped.
+Each number is given as [smallest, largest] over the 16 positions, H and V; interlaced V: each field on its own, distances in field
+lines. Reported without a limit. The signal between the pixels is the ideal (sinc) reconstruction, 16 points per pixel.
+
+| ID | § | Statement | Chart element | Measured (how, region) | Pass rule | Prototype field | Status |
+|---|---|---|---|---|---|---|---|
+| E1 | 2.2.3 | ringing at each step, at every position | bar, rising edge | pixel values: `over` first lobe beyond the level, `ring` largest error after its first return (% of the step), `reach_px` last distance with an error above 1 % | reported | - (new) | tested |
+| E2 | 2.2.3 | the same between the pixels | bar | E1 on the reconstructed signal | reported | - (new) | tested |
+| E3 | 2.2.3 | the same in linear light | bar | pixel values to linear light (gamma 2.4), then as E2; bright and dark side apart; depends on the step's levels | reported | - (new) | tested |
+| E4 | 2.2.3 | moving detail keeps its shape | bar, line | on the reconstructed signal: `edge_width_px` from 10 to 90 %, `line_peak` in % of the source line, `line_width_px` at half height | reported; ideal: smallest = largest | - (new) | tested |
 
 ### §3: bibliography
 
@@ -208,7 +231,7 @@ decoded input as the reference (`tests/test_reference_results.py`). Two findings
 |---|---|---|
 | `tests/test_chart_identity.py` | both | ScalerChart 16-bit 4:4:4 is bit-identical to the prototype generator: chart, zone, hyper; 2160p and 1080p; two frames each |
 | `tests/test_reference_results.py` | AviSynth+ | every reference recipe reproduces the reference numbers (gratings, crosses, double lines, chroma, VT plate, moire) |
-| `tests/test_vs.py` | VapourSynth | every row, with controlled cases: clean, aliasing, ringing, interlaced with and without field filter, upscaling, level / matrix / frame / chroma-timing / luma-only faults, temporal filtering, 8-bit source, 10-bit 4:2:2, float 4:2:0, matching, limits, text report, overlay |
+| `tests/test_vs.py` | VapourSynth | every row, with controlled cases: clean, aliasing, ringing, interlaced with and without field filter, upscaling, level / matrix / frame / chroma-timing / luma-only faults, temporal filtering, 8-bit source, 10-bit 4:2:2, float 4:2:0, matching, limits, text report, overlay; the `edges` chart against an independent numpy version, and a long sinc whose overshoot shows only there |
 | `tests/test_avs.py` | AviSynth+ | frame properties at script level, identical input in both hosts gives identical reports and overlays, float convention, controlled cases with AviSynth+ filters, error messages |
 
 Rows marked n/a (R2, R10, R12, X2, N1, N2, K4, B1) are statements with nothing to measure in a picture; the tests

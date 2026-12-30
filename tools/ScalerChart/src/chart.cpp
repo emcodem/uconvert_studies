@@ -70,6 +70,7 @@ bool parse_mode(const std::string& s, ChartMode& m) {
     if (s == "chart") { m = ChartMode::Chart; return true; }
     if (s == "zone") { m = ChartMode::Zone; return true; }
     if (s == "hyper") { m = ChartMode::Hyper; return true; }
+    if (s == "edges") { m = ChartMode::Edges; return true; }
     return false;
 }
 
@@ -77,6 +78,7 @@ const char* mode_name(ChartMode m) {
     switch (m) {
     case ChartMode::Zone: return "zone";
     case ChartMode::Hyper: return "hyper";
+    case ChartMode::Edges: return "edges";
     default: return "chart";
     }
 }
@@ -180,6 +182,28 @@ void Chart::paint_full_zone(int t, Plane& Y) const {
     }
 }
 
+// Each pixel is the average of the pattern over its area, so an edge between two pixels is one intermediate value.
+void Chart::paint_edges(Plane& Y) const {
+    using namespace layout;
+    const int w = spec_.w, h = spec_.h;
+    const double sx = w / 1920.0, sy = h / 1080.0;
+    auto cover = [](double a, double b, int p) { return std::max(0.0, std::min(b, p + 1.0) - std::max(a, static_cast<double>(p))); };
+    auto level = [&](int p, double s, int from, int to, int line, int k) {
+        const double d = static_cast<double>(k) / kEdgeN;
+        return kEdgeLo + (kEdgeHi - kEdgeLo) * (cover((from + d) * s, (to + d) * s, p) + cover((line + d) * s, (line + 1 + d) * s, p));
+    };
+    const int split = static_cast<int>(std::lround(kEdgeSplit * sx));
+    for (int y = 0; y < h; ++y) {
+        const int kh = std::min(kEdgeN - 1, static_cast<int>((y + 0.5) / sy / kEdgeBlkH));
+        double* py = Y.row(y);
+        for (int x = 0; x < split; ++x) py[x] = level(x, sx, kEdgeH0, kEdgeH1, kEdgeHL, kh);
+        for (int x = split; x < w; ++x) {
+            const int kv = std::min(kEdgeN - 1, std::max(0, static_cast<int>(((x + 0.5) / sx - kEdgeSplit) / kEdgeBlkV)));
+            py[x] = level(y, sy, kEdgeV0, kEdgeV1, kEdgeVL, kv);
+        }
+    }
+}
+
 void Chart::render444(int t, Image& out) const {
     render(t, Subsampling{}, out);
 }
@@ -213,7 +237,8 @@ void Chart::render(int t, const Subsampling& ss, Image& out) const {
         paint_vt_zone(t, out.y);
     } else {
         out.y = Plane(spec_.w, spec_.h);
-        paint_full_zone(t, out.y);
+        if (spec_.mode == ChartMode::Edges) paint_edges(out.y);
+        else paint_full_zone(t, out.y);
     }
     static_chroma(ss, out.cb, out.cr);
 }

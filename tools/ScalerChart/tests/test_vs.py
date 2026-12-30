@@ -11,8 +11,8 @@ from common import vs_core, SCRATCH, Checks
 core = vs_core()
 ALL_ROWS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'X1', 'X2', 'N1', 'N2',
             'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9',
-            'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'K1', 'K2', 'K3', 'K4',
-            'M1', 'M2', 'M3', 'B1']
+            'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'K1', 'K2', 'K3', 'K4',
+            'M1', 'M2', 'M3', 'E1', 'E2', 'E3', 'E4', 'B1']
 CODE = {1: 'pass', 0: 'fail', -1: 'info', -2: 'n/a'}
 
 
@@ -93,8 +93,8 @@ def main():
     expect(c, '2160p->1080p sharp', p, rep,
            passes=['U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'G1', 'G2', 'G8', 'R3', 'R5', 'R9', 'Z1', 'Z3', 'Z4', 'C1', 'C5',
                    'K1', 'K2', 'K3', 'R6', 'R11'],
-           na=['G3', 'G4', 'G5', 'G6', 'C7', 'M1', 'M2', 'M3', 'X1', 'R2', 'R10', 'R12', 'X2', 'N1', 'N2', 'K4', 'B1'],
-           info=['R1', 'R8', 'G7', 'G9', 'Z2', 'Z5'])
+           na=['G3', 'G4', 'G5', 'G6', 'C7', 'M1', 'M2', 'M3', 'E1', 'E2', 'E3', 'E4', 'X1', 'R2', 'R10', 'R12', 'X2', 'N1', 'N2', 'K4', 'B1'],
+           info=['R1', 'R8', 'G7', 'G9', 'Z2', 'Z5', 'C8'])
     c.check('frame properties carry the numbers', len(p['SA_G7_h']) == 12 and abs(p['SA_G7_h'][0] - 100) < 1e-9
             and isinstance(p['SA_Report'], (bytes, str)) and len(p['SA_Report']) > 1000)
 
@@ -107,6 +107,15 @@ def main():
     rows = {r['id']: r for r in rep['rows']}
     c.check('C2 before / after / inside reported for every arm', all(len(rows['C2']['values'][k]) == 3 for k in ('black_V', 'black_H', 'white_V', 'white_H')))
     c.check('C4 split reported', len(rows['C4']['values']['black_V']) == 3)
+    # C8: checked against an independent reconstruction (FFT, 1-D and rendered edges): 9.9 % for an edge on its
+    # own, about 0.6 less here because the ripple of the bar's other edge overlaps
+    v4, v8 = rows['C4']['values'], rows['C8']['values']
+    c.check('C8 reconstructed overshoot of a 3-lobe sinc', abs(v8['overshoot_max'] - 9.3) < 0.2 and v8['length_max_px'] > v4['length_max_px'],
+            str(v8))
+    hard = core.std.Expr([core.resize.Point(src, 1920, 1080)], '')
+    p, rep, _ = analyze(hard, 'down_point')
+    q = {r['id']: r for r in rep['rows']}['C8']['values']
+    c.check('C8 hard one-pixel edge overshoots by about 13 %', abs(q['black_H'][0] - 13.3) < 0.2 and abs(q['black_V'][0] - 13.3) < 0.2, str(q))
     c.check('C3 V-H reported', len(rows['C3']['values']['black_V_minus_H']) == 3)
     c.check('C6 double-line ringing reported', 'black_white_V' in rows['C6']['values'])
 
@@ -214,6 +223,41 @@ def main():
         expect(c, f'{mode} interlaced field filter', p, rep, passes=['M3'])
         p, rep, _ = analyze(interlace(sharp(z, 1920, 1080)), f'{mode}_weave', mode=mode, interlaced=1)
         expect(c, f'{mode} interlaced weave', p, rep, fails=['M3'])
+
+    # edges chart: samples against an independent calculation, then controlled cases
+    for w, h in ((3840, 2160), (1920, 1080)):
+        a = np.asarray(chart(w, h, mode='edges', n=1).get_frame(0)[0]).astype(int)
+        cov = lambda e0, e1, p: np.maximum(0, np.minimum(e1, p + 1) - np.maximum(e0, p))
+        x, y = np.arange(w), np.arange(h); sx, sy = w / 1920, h / 1080
+        kh = np.minimum(15, (y + .5) / sy // 64)[:, None] / 16; kv = np.clip(((x + .5) / sx - 960) // 60, 0, 15)[None] / 16
+        left = cov((160 + kh) * sx, (520 + kh) * sx, x[None]) + cov((720 + kh) * sx, (721 + kh) * sx, x[None])
+        right = cov((200 + kv) * sy, (560 + kv) * sy, y[:, None]) + cov((800 + kv) * sy, (801 + kv) * sy, y[:, None])
+        ref = np.where(x[None] < 960 * sx, np.broadcast_to(left, (h, w)), np.broadcast_to(right, (h, w)))
+        c.check(f'edges chart {h}p', np.abs(a - (283 + 438 * ref) * 64).max() <= 0.51, str(np.abs(a - (283 + 438 * ref) * 64).max()))
+    e = chart(mode='edges', n=2)
+    vals = lambda rep: {r['id']: r['values'] for r in rep['rows']}
+    p, rep, _ = analyze(core.resize.Lanczos(e, 1920, 1080, filter_param_a=12), 'edges_lanczos12', mode='edges')
+    expect(c, 'edges', p, rep, info=['E1', 'E2', 'E3', 'E4'], na=['C4', 'C8', 'M1', 'G2'])
+    v = vals(rep)
+    # a long sinc shows about 1 % at the chart's own edge position, 10 % at the worst one
+    c.check('edges: 12-lobe sinc, worst 10 %', all(abs(v[r][a][1] - 10.0) < 0.2 for r in ('E1', 'E2') for a in ('H_over', 'V_over')), str(v['E2']))
+    c.check('edges: H = V for a symmetric scaler', all(abs(x - y) < 0.05 for r in ('E1', 'E2') for x, y in zip(v[r]['H_over'], v[r]['V_over'])))
+    # an averaging scaler has no overshoot in its pixels, all of it lies between them
+    p, rep, _ = analyze(core.std.Expr([core.resize.Bilinear(e, 1920, 1080)], 'x 18112 max 46144 min'), 'edges_clip', mode='edges')
+    v = vals(rep)
+    c.check('edges: overshoot only between the pixels', v['E1']['H_over'][1] < 0.01 and v['E2']['H_over'][1] > 2, str(v['E1']) + str(v['E2']))
+    # a hard edge on the pixel border: known 14.1 %
+    p, rep, _ = analyze(core.resize.Point(e, 1920, 1080), 'edges_point', mode='edges')
+    c.check('edges: hard edge 14.1 %', abs(vals(rep)['E2']['H_over'][1] - 14.1) < 0.1, str(vals(rep)['E2']))
+    # weave: each field of a full-bandwidth frame aliases, its edges change their width with the position
+    good_e = core.resize.Lanczos(e, 1920, 1080, filter_param_a=12)
+    v1 = vals(analyze(interlace(good_e), 'edges_weave', mode='edges', interlaced=1)[1])
+    v2 = vals(analyze(interlace(field_filter(good_e)), 'edges_ff', mode='edges', interlaced=1)[1])
+    span = lambda v: v['E4']['V_edge_width_px'][1] - v['E4']['V_edge_width_px'][0]
+    c.check('edges: the field filter makes interlaced edges more even', span(v2) < 0.7 * span(v1), f'{span(v1):.2f} {span(v2):.2f}')
+    c.check('edges: interlacing leaves H alone', all(abs(a - b) < 0.01 for a, b in zip(v1['E2']['H_over'], v2['E2']['H_over'])))
+    v = vals(analyze(e, 'edges_same', mode='edges')[1])
+    c.check('edges: other sizes are measured', all(np.isfinite(v['E2']['H_over'])))
 
     # limits parameter and the text report
     txt = os.path.join(SCRATCH, 'vs_limits.txt').replace('\\', '/')
