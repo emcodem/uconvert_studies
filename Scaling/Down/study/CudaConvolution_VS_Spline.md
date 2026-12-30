@@ -86,7 +86,7 @@ linear light and how much an edge changes its width with its position.
   (not checked by eye), and it decides per pixel.
 - **DTL's filters** (UserDefined2Resize, SinPowerResize, LinProgResize) allow one stronger overshoot and let almost nothing ring
   after it. That works: between the pixels UserDefined2 b=80 c=-20 s=4 rings 0.7 % and ends after 2.5 HD pixels (balanced 5.2 %,
-  10 pixels). The price is fine detail (0.15 left at 0.9 of the HD limit, LinProgResize 0.50, balanced 0.86) and a larger
+  10 pixels). The price is fine detail (0.15 left at 0.9 of the HD limit, LinProgResize 0.50, balanced 0.86 across and 0.35 down) and a larger
   first overshoot (12.5 %, balanced 10.0 %).
 - **The other recipes** (Lanczos3, other interlace routes): in the same table on the page, with the numbers and the reason.
 - **The bad sides, shown**: the page has curves and pictures of each fault next to a filter that was kept (too soft, moire,
