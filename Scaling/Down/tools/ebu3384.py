@@ -27,8 +27,9 @@ import tempfile
 CACHE = tempfile.gettempdir().replace('\\', '/')
 NF = 8                                    # source frames used (zone plate moves; the rest is still); 8 = 4 interlaced frames, enough
 
+TMP = 'ebu'                                          # name of the temporary script
 def render(which, c, n_out, plane='ConvertToY()'):
-    p = f'{HERE}/avs/ebu.avs'
+    p = f'{HERE}/avs/{TMP}.avs'
     open(p, 'w').write(f'LoadPlugin("{FF2}")\nLoadPlugin("{DLL}")\nLoadPlugin("{FMTC}")\nImport("{AR}")\n'
                        f'FFVideoSource("{SRCF[which]}", cachefile="{CACHE}/ebu{which}.ffindex", threads=1).Trim(0, {NF - 1})'
                        f'.ConvertToYUV444().ConvertBits(16){("." + c) if c else ""}.{plane}\n')

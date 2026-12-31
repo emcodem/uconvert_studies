@@ -11,7 +11,7 @@ _LP = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__))
 LPK = ', '.join(f'{v:.7f}' for v in _LP['impulse'])
 SPLIT = '.AssumeTFF().SeparateFields().SelectEvery(4, 0, 3).Weave()'
 TAPS9 = [43, -195, -765, 4211, 9796, 4211, -765, -195, 43]          # 9-tap vertical field filter
-GC9 = '.GeneralConvolution(matrix="' + '  '.join(' '.join(str(t) if c == 4 else '0' for c in range(9)) for t in TAPS9) + '", luma=true, chroma=false)'
+GC9 = '.GeneralConvolution(matrix="' + '  '.join(' '.join(str(t) if c == 4 else '0' for c in range(9)) for t in TAPS9) + '", luma=true, chroma=true)'
 
 def cc(extra=''):
     return f'CudaConvolution(width={{W}}, height={{H}}{extra}, cpu=true)'
@@ -85,3 +85,7 @@ INTER_AR = {
   'Lanczos taps=20 + 9-tap + wide clamp': arc(INTER['Lanczos taps=20 + 9-tap field filter'], True, ex=1, ey=2),
 }
 PROG.update(PROG_AR); INTER.update(INTER_AR)
+
+# stock resizer of balanced's length (audit 2026-12-31): 36 taps per axis at 2:1, balanced has 34 across / 38 down
+PROG['LanczosResize taps=9'] = same('LanczosResize({W}, {H}, taps=9)')
+INTER['Lanczos taps=9 + 9-tap field filter'] = {k: v.replace('taps=20', 'taps=9') for k, v in INTER['Lanczos taps=20 + 9-tap field filter'].items()}
